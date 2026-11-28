@@ -447,10 +447,10 @@ Interface settled by the Design It Twice gate:
 ### Current shape
 
 `src/main.js` registers a Files `Header` and mounts two `ReadmemdView`
-instances; `src/public.js` polls `OCA.Sharing.PublicApp.fileList.files` and
-mounts the same view into public-share containers. `Readmemd.vue` detects mode
-from `#isPublic`, reads `#sharingToken`, and chooses download URL shapes. Two
-adapters are justified; the seam is real, but it currently leaks into the view.
+instances; `src/public.js` waits for the public-share view and mounts the same
+view into its containers. `Readmemd.vue` detects mode from a share-page marker,
+reads the share token, and chooses download URL shapes. Two adapters are
+justified; the seam is real, but it currently leaks into the view.
 
 ### Target shape
 
@@ -478,15 +478,16 @@ Interface settled by the Design It Twice gate:
   returning an unsubscribe function. `directoryNames` replaces the view's old
   `getContents()` loop; `linkUrl` and `footerContainer` keep Markdown link
   rewriting and footer layout inside adapters, so no view or engine component
-  reads share tokens, router URLs or `#isPublic`. The private adapter polls
-  nothing; the public adapter owns readiness and path-change intervals.
+  reads share tokens, router URLs or hidden share-page markers. The private
+  adapter polls nothing; the public adapter owns readiness and path-change
+  intervals.
 - **Mount surface:** `createMount()` returns `{ update(path), destroy() }`.
   Node creation is the mount module's job: an adapter's `mountPoint()` supplies
   a parent, `append`/`after` position and an optional existing node; the mount
   module reuses or creates the node and always keeps the Vue root as its node.
 - **View boundary:** `Readmemd.vue` receives `fileListAdapter` and a `path`. It
-  never reads `#isPublic`, `#sharingToken`, `OCA`, `OC` or Nextcloud URLs, and
-  never branches on mode. It asks the adapter for names and a download URL,
+  never reads share-page globals, hidden markers or Nextcloud URLs, and never
+  branches on mode. It asks the adapter for names and a download URL,
   passes the adapter to engine components for link/theme decisions, and renders
   the election result.
 - **Registration:** `main.js` creates one private adapter per render (the
@@ -502,7 +503,7 @@ Interface settled by the Design It Twice gate:
 2. Build `src/modules/mount.js` with `createMount()`. Move container lookup,
    node creation and `HeaderView` / `FooterView` bookkeeping into it.
 3. Change `Readmemd.vue` to take `fileListAdapter` instead of computing
-   `mode`. Remove `#isPublic` and `#sharingToken` reads from the view.
+   `mode`. Remove share-page marker and token reads from the view.
 4. Simplify `src/main.js` to construct the private adapter and register the
    header; simplify `src/public.js` to construct the public adapter after its
    readiness polling.
