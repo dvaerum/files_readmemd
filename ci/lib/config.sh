@@ -75,7 +75,9 @@ ci_config() {
 			project=$main_project
 			port=$main_port
 			version=${requested_version:-${FULL_VERSION:-${NEXTCLOUD_VERSION:-${full_versions%% *}}}}
-			image=${FULL_IMAGE:-${NEXTCLOUD_IMAGE:-nextcloud:$version}}
+			# Derive from the requested version, not the previous iteration's
+			# NEXTCLOUD_IMAGE export: a matrix run evals this once per version.
+			image=${FULL_IMAGE:-nextcloud:$version}
 			projects=$main_project
 			[ "$profile" = all ] && projects="$main_project $negative_project"
 			;;

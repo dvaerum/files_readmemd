@@ -86,6 +86,14 @@ assert_has "export UPDATE_BASELINES='0'" "$full_config" 'baseline default'
 assert_has "export SUPPORT_MIN='$support_min'" "$full_config" 'config exports declared minimum'
 assert_has "export SUPPORT_MAX='$support_max'" "$full_config" 'config exports declared maximum'
 
+# A matrix run evaluates config once per version in the same shell. A previous
+# version's NEXTCLOUD_IMAGE export must not pick the image for the next version.
+NEXTCLOUD_IMAGE='nextcloud:33-apache'
+matrix_34_config=$(ci_config full 34-apache)
+assert_has "export NEXTCLOUD_VERSION='34-apache'" "$matrix_34_config" 'full matrix keeps requested version'
+assert_has "export NEXTCLOUD_IMAGE='nextcloud:34-apache'" "$matrix_34_config" 'full matrix derives image from requested version'
+unset NEXTCLOUD_IMAGE
+
 # The executable decision is the test surface. Boundary outcomes and the boot
 # hook's enable call are exercised through it, not by grepping call-site source.
 support="$CI_DIR/lib/support-range.sh"
