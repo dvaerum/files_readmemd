@@ -4,14 +4,22 @@
 // the message shape, the source that owns it, and the version where it was
 // observed. Anything that does not match is an app error.
 
+// Core's public share page logs one CSP complaint for its own preview service
+// worker. Keep the rule bound to that exact message and to core's files-init
+// bundle; a generic CSP rule would hide a broken app chunk in the same console.
+const PREVIEW_WORKER_CSP = /^\[JavaScript Error: "Content-Security-Policy: The page.s settings blocked a worker script \(worker-src\) at [^"]+\/apps\/files\/preview-service-worker\.js from being executed because it violates the following directive: .+?"/
+const CORE_FILES_INIT = /\/dist\/files-init\.js(?:[?#]|$)/
+const APP_OWNED = /files_readmemd|readmemd/i
+
 const RULES = [
   {
     id: 'core-csp-public-share',
     source: 'nextcloud-core',
-    observedVersion: '29+',
-    minMajor: 0,
+    observedVersion: '33+',
+    minMajor: 33,
     matches: (observation, context) =>
-      /Content-Security-Policy|event\.preventDefault\(\)/.test(observation.message)
+      PREVIEW_WORKER_CSP.test(observation.message)
+      && CORE_FILES_INIT.test(observation.source)
       && /\/s\/[^/]+/.test(context.url || ''),
   },
   {
@@ -84,7 +92,10 @@ function observationOf(entry) {
 function classifyErrors(messages, context = {}) {
   return messages.map((entry) => {
     const observation = observationOf(entry)
-    const rule = RULES.find((candidate) => applies(candidate, context) && candidate.matches(observation, context))
+    const appOwned = APP_OWNED.test(observation.message) || APP_OWNED.test(observation.source)
+    const rule = appOwned
+      ? null
+      : RULES.find((candidate) => applies(candidate, context) && candidate.matches(observation, context))
     if (!rule) {
       return { ...observation, ignored: false, rule: null }
     }

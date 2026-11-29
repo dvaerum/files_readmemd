@@ -18,6 +18,11 @@ sync_engine_declaration() {
 	cp "$app_dir/engines.json" "$ci_dir/engines.json"
 }
 
+require_python3() {
+	command -v python3 >/dev/null 2>&1 ||
+		ci_fail 'python3 is required to parse the public share token'
+}
+
 ensure_playwright() {
 	ci_dir=$1
 	if [ ! -f "$ci_dir/node_modules/@playwright/test/package.json" ]; then

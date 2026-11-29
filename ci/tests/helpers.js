@@ -25,6 +25,13 @@ async function openFiles(page, dir) {
   await page.locator('#content-vue, #app-content, #app-content-files').first().waitFor({ state: 'visible' })
 }
 
+// NC 34 moved the settings content from #app-content to an unlabelled <main>.
+// Keep the older locator where it exists so existing baselines stay valid.
+async function settingsContent(page) {
+  const legacy = page.locator('#app-content')
+  return (await legacy.count()) > 0 ? legacy : page.locator('main').last()
+}
+
 function watchErrors(page) {
   const messages = []
   page.on('console', (message) => {
@@ -73,6 +80,7 @@ module.exports = {
   ADMIN_PASSWORD,
   login,
   openFiles,
+  settingsContent,
   watchErrors,
   appErrors,
   readAppConfig,

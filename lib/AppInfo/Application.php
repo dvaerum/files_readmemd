@@ -55,7 +55,6 @@
         });
 
         $context->registerEventListener(LoadAdditionalScriptsEvent::class, LoadAdditionalScriptsListener::class);
-        //$context->registerEventListener(BeforeTemplateRenderedEvent::class,LoadAdditionalScriptsListener::class);
         $context->registerEventListener(BeforeTemplateRenderedEvent::class,LoadAdditionalPublicScriptsListener::class);
 
     }

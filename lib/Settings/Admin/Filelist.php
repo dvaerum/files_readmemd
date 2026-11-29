@@ -35,9 +35,6 @@ class Filelist implements ISettings {
     /** @var IL10N */
     private $l;
 
-    /** @var IDateTimeFormatter */
-    private $dateTimeFormatter;
-
     public function __construct(Config $config,IL10N $l) {
         $this->config = $config;
         $this->l = $l;

@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test')
 const {
   login,
   openFiles,
+  settingsContent,
   watchErrors,
   appErrors,
   readAppConfig,
@@ -31,7 +32,7 @@ test.describe(`files_readmemd visual matrix (${state})`, () => {
       [ciZones.configKey('footermd')]: ['README'],
     })
 
-    await expect(page.locator('#app-content')).toHaveScreenshot('settings-page.png')
+    await expect(await settingsContent(page)).toHaveScreenshot('settings-page.png')
     expect(appErrors(errors)).toEqual([])
   })
 
@@ -123,7 +124,7 @@ test.describe(`files_readmemd visual matrix (${state})`, () => {
     await expect(page.locator(ciZones.adminLinkSelector('headermd', 'VISUALH'))).toBeVisible()
     await expect(page.locator(ciZones.adminLinkSelector('footermd', 'VISUALF'))).toBeVisible()
 
-    await expect(page.locator('#app-content')).toHaveScreenshot('settings-extra-names.png')
+    await expect(await settingsContent(page)).toHaveScreenshot('settings-extra-names.png')
     expect(appErrors(errors)).toEqual([])
   })
 

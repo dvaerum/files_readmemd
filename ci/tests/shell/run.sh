@@ -174,6 +174,15 @@ fi
 EOF
 chmod +x "$bin/docker" "$bin/npm"
 
+# Public-share setup parses OCS XML with python3; require it before a long run.
+if (PATH="$bin" require_python3) >/dev/null 2>&1; then
+	ci_fail 'python3 preflight passed without python3 on PATH'
+fi
+printf '#!/bin/sh\nexit 0\n' > "$bin/python3"
+chmod +x "$bin/python3"
+require_python3
+printf 'ok python3 preflight\n'
+
 FAKE_PS_CONTAINERS='abc
 def'
 status=$(stack_status "$CI_DIR/docker-compose.yml" files_readmemd-ci)

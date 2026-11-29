@@ -16,12 +16,15 @@ const publicShare = {
 const nc33FilesPage = { ...filesPage, version: '33-apache' }
 const nc33PublicShare = { ...publicShare, version: '33-apache' }
 const textRuntime = 'http://localhost:8290/apps/text/js/vue.runtime.esm-CbNPNm8f.chunk.mjs'
+const coreFilesInit = 'http://127.0.0.1/dist/files-init.js?v=1'
+const appBundle = 'http://127.0.0.1/apps/files_readmemd/js/files_readmemd-main.js?v=1'
+const previewWorkerCsp = `[JavaScript Error: "Content-Security-Policy: The page’s settings blocked a worker script (worker-src) at http://127.0.0.1/index.php/apps/files/preview-service-worker.js from being executed because it violates the following directive: “script-src 'nonce-abc'" {file: "${coreFilesInit}" line: 1}]`
 
 const ruleMetadata = {
   'core-csp-public-share': {
     id: 'core-csp-public-share',
     source: 'nextcloud-core',
-    observedVersion: '29+',
+    observedVersion: '33+',
   },
   'core-user-status-offline': {
     id: 'core-user-status-offline',
@@ -52,23 +55,40 @@ const ruleMetadata = {
 
 const cases = [
   {
-    name: 'CSP message on the public share page is ignored',
-    observed: 'Refused to load a resource because it violates Content-Security-Policy',
-    context: publicShare,
+    name: 'core preview-worker CSP noise on an NC 33 public share is ignored',
+    observed: { message: previewWorkerCsp, source: coreFilesInit },
+    context: nc33PublicShare,
     ignored: true,
     ruleId: 'core-csp-public-share',
   },
   {
-    name: 'CSP callback message on the public share page is ignored',
-    observed: 'TypeError: event.preventDefault() is not a function',
-    context: publicShare,
-    ignored: true,
-    ruleId: 'core-csp-public-share',
+    name: 'a generic CSP refusal on the public share stays an app error',
+    observed: { message: 'Refused to load a resource because it violates Content-Security-Policy', source: coreFilesInit },
+    context: nc33PublicShare,
+    ignored: false,
   },
   {
-    name: 'the same CSP message on a private page stays an app error',
-    observed: 'Refused to load a resource because it violates Content-Security-Policy',
-    context: filesPage,
+    name: 'the same CSP message from the app bundle stays an app error',
+    observed: { message: previewWorkerCsp, source: appBundle },
+    context: nc33PublicShare,
+    ignored: false,
+  },
+  {
+    name: 'an app-named CSP message stays an app error',
+    observed: { message: previewWorkerCsp + ' files_readmemd', source: coreFilesInit },
+    context: nc33PublicShare,
+    ignored: false,
+  },
+  {
+    name: 'CSP callback noise is no longer treated as core output',
+    observed: { message: 'TypeError: event.preventDefault() is not a function', source: coreFilesInit },
+    context: nc33PublicShare,
+    ignored: false,
+  },
+  {
+    name: 'the same core CSP message on a private page stays an app error',
+    observed: { message: previewWorkerCsp, source: coreFilesInit },
+    context: nc33FilesPage,
     ignored: false,
   },
   {
