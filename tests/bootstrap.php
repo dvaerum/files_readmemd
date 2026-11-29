@@ -59,3 +59,21 @@ foreach ($files as $file) {
 foreach ($files as $file) {
     require_once $file;
 }
+
+// OCP\Util::sanitizeHTML() delegates to core's private legacy helper, which is
+// not loaded by this minimal bootstrap. Stand in for it so the public call can
+// be exercised and recorded by the unit tests.
+if (!class_exists('OC_Util')) {
+    class OC_Util
+    {
+        /** @var list<mixed> */
+        public static array $sanitized = [];
+
+        public static function sanitizeHTML($value)
+        {
+            self::$sanitized[] = $value;
+
+            return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+        }
+    }
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\ReadmeMD\View;
 
 use OCP\IL10N;
+use OCP\Util;
 
 /**
  * Production renderer adapter: Nextcloud translations and template escaping.
@@ -24,6 +25,6 @@ final class NextcloudZoneAdminRenderer implements ZoneAdminRenderer
 
     public function escape(string $value): string
     {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return Util::sanitizeHTML($value);
     }
 }

@@ -123,8 +123,10 @@ class ZoneAdminViewTest extends TestCase
             static fn (string $text): string => 'translated:' . $text
         );
         $renderer = new NextcloudZoneAdminRenderer($translator);
+        \OC_Util::$sanitized = [];
 
         self::assertSame('translated:Add', $renderer->translate('Add'));
         self::assertSame('&lt;a &quot;x&quot;&gt;', $renderer->escape('<a "x">'));
+        self::assertSame(['<a "x">'], \OC_Util::$sanitized);
     }
 }
