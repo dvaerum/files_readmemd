@@ -121,14 +121,15 @@ class Config {
     public function addZoneBaseName(string $zone, string $name): void
     {
         $names = $this->zoneBaseNames($zone);
-        $names[] = $name;
+        $names[] = ConfigSnapshot::normalizeBaseName($name);
         $this->setZoneBaseNames($zone, $names);
     }
 
     public function removeZoneBaseName(string $zone, string $name): void
     {
+        $normalized = ConfigSnapshot::normalizeBaseName($name);
         $names = $this->zoneBaseNames($zone);
-        $index = array_search($name, $names, true);
+        $index = array_search($normalized, $names, true);
         if ($index !== false) {
             array_splice($names, $index, 1);
             $this->setZoneBaseNames($zone, $names);
@@ -149,7 +150,7 @@ class Config {
 
         if ($this->zones->hasValue('configKey', $key)) {
             $zone = $this->zones->field($this->zones->idForConfigKey($key), 'adminToken');
-            $this->setZoneBaseNames($zone, ConfigSnapshot::parseBaseNames($value, $this->zoneBaseNames($zone)));
+            $this->setZoneBaseNames($zone, ConfigSnapshot::parseBaseNames($value, $this->zoneBaseNames($zone), true));
             return;
         }
 

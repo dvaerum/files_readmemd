@@ -63,11 +63,62 @@ class ConfigControllerTest extends TestCase
         self::assertSame('true', $this->values['show_html']);
     }
 
-    public function testSetConfigRejectsUnknownKey(): void
+    public function testSetConfigReturnsBadRequestForUnknownKey(): void
+    {
+        $response = $this->newController()->setConfig('not_a_setting', 'true');
+
+        self::assertSame(400, $response->getStatus());
+        self::assertSame([], $this->values);
+    }
+
+    /**
+     * @dataProvider invalidBaseNames
+     */
+    public function testAddFileNameReturnsBadRequestForInvalidName(string $name): void
     {
         $controller = $this->newController();
-        $this->expectException(\InvalidArgumentException::class);
-        $controller->setConfig('not_a_setting', 'true');
+        $response = $controller->addFileName($name, 'footer');
+
+        self::assertSame(400, $response->getStatus());
+        self::assertSame(['README'], $this->config->zoneBaseNames('footer'));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function invalidBaseNames(): array
+    {
+        return [
+            'empty' => [''],
+            'whitespace' => ['   '],
+            'newline' => ["foo\nbar"],
+            'NUL' => ["foo\0bar"],
+            'too long' => [str_repeat('a', 256)],
+        ];
+    }
+
+    public function testAddFileNameReturnsBadRequestForDuplicate(): void
+    {
+        $controller = $this->newController();
+
+        self::assertSame(400, $controller->addFileName('README', 'footer')->getStatus());
+        self::assertSame(['README'], $this->config->zoneBaseNames('footer'));
+    }
+
+    public function testSetConfigReturnsBadRequestForInvalidBaseNameList(): void
+    {
+        $controller = $this->newController();
+        $response = $controller->setConfig('fileslist_footer', '["README", "   "]');
+
+        self::assertSame(400, $response->getStatus());
+        self::assertSame(['README'], $this->config->zoneBaseNames('footer'));
+    }
+
+    public function testRemoveFileNameReturnsBadRequestForInvalidName(): void
+    {
+        $controller = $this->newController();
+        $response = $controller->removeFileName("bad\nname", 'footer');
+
+        self::assertSame(400, $response->getStatus());
+        self::assertSame(['README'], $this->config->zoneBaseNames('footer'));
     }
 
     public function testAddAndRemoveFileName(): void
@@ -90,6 +141,14 @@ class ConfigControllerTest extends TestCase
 
         $controller->removeFileName('FOOTER', 'footer');
         self::assertSame(['README'], $this->config->zoneBaseNames('footer'));
+    }
+
+    public function testAddFileNameTrimsTheStoredName(): void
+    {
+        $controller = $this->newController();
+
+        self::assertSame('success', $controller->addFileName('  EXTRA  ', 'footer')->getData());
+        self::assertSame(['README', 'EXTRA'], $this->config->zoneBaseNames('footer'));
     }
 
     public function testReservedCharactersRoundTripThroughAnEncodedUrlSegment(): void

@@ -91,25 +91,51 @@ final class ConfigSnapshot
         return $value ? 'true' : 'false';
     }
 
-    /** @param mixed $raw */
-    public static function parseBaseNames($raw, array $default): array
+    /**
+     * Decode a stored or submitted base-name list.
+     *
+     * Stored values fall back to defaults so legacy junk cannot break a page;
+     * submitted values are strict so the controller can return HTTP 400.
+     *
+     * @param mixed $raw
+     * @param list<string> $default
+     * @return list<string>
+     */
+    public static function parseBaseNames($raw, array $default, bool $strict = false): array
     {
-        if (!is_string($raw)) {
+        $reject = static function (string $message) use ($strict, $default): array {
+            if ($strict) {
+                throw new InvalidArgumentException($message);
+            }
+
             return $default;
+        };
+
+        if (!is_string($raw)) {
+            return $reject('base names must be a JSON string');
         }
 
         $decoded = json_decode($raw, true);
         if (!is_array($decoded) || array_values($decoded) !== $decoded) {
-            return $default;
+            return $reject('base names must be a JSON list');
         }
 
+        $normalized = [];
         foreach ($decoded as $name) {
             if (!is_string($name)) {
-                return $default;
+                return $reject('base names must be strings');
+            }
+            try {
+                $normalized[] = self::normalizeBaseName($name);
+            } catch (InvalidArgumentException $e) {
+                return $reject($e->getMessage());
             }
         }
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            return $reject('duplicate base name');
+        }
 
-        return $decoded;
+        return $normalized;
     }
 
     /** @param list<string> $names */
@@ -118,13 +144,29 @@ final class ConfigSnapshot
         if (array_values($names) !== $names) {
             throw new InvalidArgumentException('base names must be a list');
         }
+
+        $normalized = [];
         foreach ($names as $name) {
             if (!is_string($name)) {
                 throw new InvalidArgumentException('base names must be strings');
             }
+            $normalized[] = self::normalizeBaseName($name);
+        }
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            throw new InvalidArgumentException('duplicate base name');
         }
 
-        return json_encode($names, JSON_THROW_ON_ERROR);
+        return json_encode($normalized, JSON_THROW_ON_ERROR);
+    }
+
+    public static function normalizeBaseName(string $name): string
+    {
+        $name = trim($name);
+        if ($name === '' || strlen($name) > 255 || preg_match('/[\x00-\x1F\x7F]/', $name) === 1) {
+            throw new InvalidArgumentException('invalid base name');
+        }
+
+        return $name;
     }
 
     public function isBooleanKey(string $key): bool

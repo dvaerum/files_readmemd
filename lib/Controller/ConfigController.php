@@ -21,6 +21,7 @@
 
 namespace OCA\ReadmeMD\Controller;
 
+use InvalidArgumentException;
 use OCA\ReadmeMD\Services\Config;
 use OCA\ReadmeMD\View\NextcloudZoneAdminRenderer;
 use OCA\ReadmeMD\View\ZoneAdminView;
@@ -52,10 +53,14 @@ class ConfigController extends OCSController
 
     public function setConfig($key, $value): DataResponse
     {
-        $key = (string) $key;
-        $this->config->setWireValue($key, (string) $value);
+        try {
+            $key = (string) $key;
+            $this->config->setWireValue($key, (string) $value);
 
-        return new DataResponse($this->config->wireValue($key));
+            return new DataResponse($this->config->wireValue($key));
+        } catch (InvalidArgumentException $e) {
+            return $this->badRequest($e);
+        }
     }
 
     public function removeFileName($file, $zone): DataResponse
@@ -63,7 +68,11 @@ class ConfigController extends OCSController
         if (!$this->config->isKnownZone((string) $zone)) {
             return new DataResponse(null, Http::STATUS_NOT_FOUND);
         }
-        $this->config->removeZoneBaseName((string) $zone, (string) $file);
+        try {
+            $this->config->removeZoneBaseName((string) $zone, (string) $file);
+        } catch (InvalidArgumentException $e) {
+            return $this->badRequest($e);
+        }
 
         return new DataResponse(null);
     }
@@ -73,8 +82,17 @@ class ConfigController extends OCSController
         if (!$this->config->isKnownZone((string) $zone)) {
             return new DataResponse(null, Http::STATUS_NOT_FOUND);
         }
-        $this->config->addZoneBaseName((string) $zone, (string) $file);
+        try {
+            $this->config->addZoneBaseName((string) $zone, (string) $file);
+        } catch (InvalidArgumentException $e) {
+            return $this->badRequest($e);
+        }
 
         return new DataResponse($this->adminView->baseNameResponse((string) $zone));
+    }
+
+    private function badRequest(InvalidArgumentException $e): DataResponse
+    {
+        return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
     }
 }

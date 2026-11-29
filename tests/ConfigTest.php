@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\ReadmeMD\Tests;
 
 use OCA\ReadmeMD\Services\Config;
+use OCA\ReadmeMD\Services\ConfigSnapshot;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,16 @@ class ConfigTest extends TestCase
         self::assertSame(['README'], $config->zoneBaseNames('footer'));
     }
 
+    public function testStoredBaseNamesAreNormalizedOnRead(): void
+    {
+        $config = $this->newConfig([
+            'fileslist_footer' => '["  README  "]',
+        ]);
+
+        self::assertSame(['README'], $config->zoneBaseNames('footer'));
+        self::assertSame('["README"]', $config->wireValue('fileslist_footer'));
+    }
+
     public function testBooleanParsing(): void
     {
         $snapshot = $this->newConfig([
@@ -79,6 +90,20 @@ class ConfigTest extends TestCase
             'fileslist_header' => ['HEADER'],
             'fileslist_footer' => ['README'],
         ], $snapshot->toWireArray());
+    }
+
+    public function testBaseNameEncodingNormalizesWhitespaceAndRejectsInvalidNames(): void
+    {
+        self::assertSame('["EXTRA"]', ConfigSnapshot::encodeBaseNames(['  EXTRA  ']));
+
+        foreach ([[''], ["foo\nbar"], ["foo\0bar"], ['A', 'A']] as $names) {
+            try {
+                ConfigSnapshot::encodeBaseNames($names);
+                self::fail('invalid base names were accepted: ' . json_encode($names));
+            } catch (\InvalidArgumentException $e) {
+                self::assertNotSame('', $e->getMessage());
+            }
+        }
     }
 
     public function testOrderedAddAndRemoveZoneBaseNames(): void
