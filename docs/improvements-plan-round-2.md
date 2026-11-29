@@ -1,6 +1,8 @@
 # Architecture improvement plan — round 2
 
-Status: approved, not yet implemented.  
+Status: Historical plan — implemented during the Nextcloud 33–35 port. The
+commands below record the plan as written; current gates live in
+`.github/workflows/e2e.yml` and `ci/README.md`.
 Source review: `/tmp/architecture-review-20261125T210424.html` (5 candidates).  
 Interface lock: this document, after Design It Twice across all five candidates.  
 Language: [`CONTEXT.md`](../CONTEXT.md) for domain terms; module, interface,

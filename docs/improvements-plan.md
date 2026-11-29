@@ -1,6 +1,8 @@
 # Architecture improvement plan — files_readmemd
 
-Status: proposed, not yet implemented.  
+Status: Historical plan — implemented during the Nextcloud 33–35 port. The
+commands below record the plan as written; current gates live in
+`.github/workflows/e2e.yml` and `ci/README.md`.
 Source review: `/tmp/architecture-review-20261124T184905Z.html` (7 candidates).  
 Language: [`CONTEXT.md`](../CONTEXT.md) for domain terms; module, interface,
 implementation, depth, seam, adapter, leverage and locality for architecture.

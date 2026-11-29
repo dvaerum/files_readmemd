@@ -1,6 +1,7 @@
 # Round 3 deepening plan
 
-Status: decisions locked 26 November 2026; no implementation yet.
+Status: implemented in the Nextcloud 33–35 port; decisions locked
+26 November 2026.
 
 ## Scope
 
@@ -137,11 +138,11 @@ queue commits that leave a half-applied state.
 | 5 | G | Pure error classifier, explicit rules, tests | Classifier table tests; settings and public share browser assertions |
 | 6 | I | Shared segment encoder, PHP round-trip | Pure encoder, mount, admin and PHP controller tests; public adapter tests |
 
-Final gate after phase 6: full Vitest suite, full PHPUnit suite,
-`scripts/dev.sh verify`, lint, stylelint, build, `scripts/ci.sh shell-test`,
-`scripts/ci.sh all` (including the NC 35 negative control), and browser
-verification through the real CI harness. Push only to the `dvaerum` fork;
-never to upstream. `BASE_SHA` stays
+Final gate after phase 6: `npm test`, PHPUnit, `npm run lint`,
+`npm run stylelint`, `npm run build`, `ci/tests/shell/run.sh`, and `ci/run.sh
+all` (including the NC 35 negative control). These are also the pull-request
+gates in `.github/workflows/e2e.yml`. Push only to the `dvaerum` fork; never
+to upstream. `BASE_SHA` stays
 `c31d8a243678b4f04348c40fca1e5a8e587a05aa`.
 
 ## Non-goals

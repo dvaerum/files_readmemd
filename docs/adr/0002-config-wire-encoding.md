@@ -11,15 +11,17 @@ browser CI harness all depend on that encoding.
 
 ## Decision
 
-Keep the wire map string-valued: six boolean-ish keys carry `true`/`false`, and
-`fileslist_header` / `fileslist_footer` carry JSON arrays. Phase 2 may add typed
-named queries inside the PHP config module, but the endpoint and initial state
-keep emitting the same eight-key string map.
+Keep the wire map string-valued: boolean-ish keys carry `true`/`false`, and
+`fileslist_header` / `fileslist_footer` carry JSON arrays. `ConfigSnapshot`
+parses stored values into typed booleans and Base name lists internally, but
+the endpoint and initial state still emit the same string map derived from the
+engine and Zone declarations.
 
 ## Consequences
 
 - CI setup must keep using plain `--value=true` / `--value=false`, never
   `--type=boolean`.
-- The old frontend assets continue to work while the config module is deepened.
+- Frontend, template and harness read the same encoding; no migration layer is
+  needed.
 - A future switch to real booleans needs a new ADR and a coordinated frontend,
   template and harness change.

@@ -12,8 +12,8 @@ contains dev scripts and fixtures that a fork will not have.
 
 Everything the workflow needs lives under `apps/files_readmemd/`: `ci/` holds
 its own fixtures, hooks, Compose file, browser config, tests and baselines, and
-`scripts/ci.sh` is only a convenience wrapper. No root-workspace file becomes a
-CI dependency.
+`ci/run.sh` is the single entry point. No root-workspace file becomes a CI
+dependency.
 
 ## Consequences
 

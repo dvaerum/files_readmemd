@@ -18,7 +18,7 @@ lookup is exhaustive: an unknown zone id or field value throws.
 
 ## Consequences
 
-- Stored configuration keys and DOM classes stayed unchanged in Phase 3.
+- Stored configuration keys and DOM classes are unchanged by the declaration.
 - Adding a zone requires a declaration edit plus rendering code, not four edits.
 - File election receives the canonical zone id derived from the view's DOM-class
   prop; it never guesses a zone from an unknown token.

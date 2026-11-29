@@ -8,8 +8,6 @@ vi.mock('@nextcloud/files', () => ({ registerFileListHeader: (...args) => regist
 describe('supported header registration', () => {
 	beforeEach(() => {
 		registerFileListHeader.mockClear()
-		delete globalThis._nc_files_scope
-		delete globalThis._nc_filelistheader
 	})
 
 	it('registers one descriptor through the public API', () => {
@@ -32,11 +30,12 @@ describe('supported header registration', () => {
 		expect(descriptor.enabled({ path: '/' }, { id: 'files' })).toBe(true)
 	})
 
-	it('never writes a scoped global or a legacy window array', () => {
+	it('never adds private header globals to the window', () => {
+		const before = new Set(Object.keys(globalThis))
 		registerHeader(createHeaderDescriptor({ render: () => {}, updated: () => {} }))
 
-		expect(globalThis._nc_files_scope).toBeUndefined()
-		expect(globalThis._nc_filelistheader).toBeUndefined()
+		expect(Object.keys(globalThis).filter((key) => key.startsWith('_nc_') && !before.has(key)))
+			.toEqual([])
 	})
 
 	it('passes the lifecycle callbacks straight through', () => {

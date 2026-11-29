@@ -15,12 +15,15 @@ One `createMount()` owns a stable `<readmemd-zone>` wrapper and its Vue 3 app.
 Adapters supply the mount point, directory names, content and link URLs:
 
 - Private Files registers a supported `Header` through
-  `createHeaderDescriptor()` / `registerHeader()`. Each header render creates
-  fresh adapters and mounts, and `Header.updated()` calls `mount.update(path)`.
-- Public shares use `@nextcloud/sharing/public` for the token and a bounded
-  readiness probe. The directory path comes from the router's `dir` query
-  parameter, polled through `onPathChange()`; no sharing globals or row
-  scraping are read.
+  `createHeaderDescriptor()` / `registerHeader()`. Core renders and updates the
+  header on every view, so both callbacks bail unless the active view is `files`;
+  on that view each render creates fresh adapters and mounts and `updated()`
+  calls `mount.update(path)`.
+- Public shares use `@nextcloud/sharing/public` for the token and wait for the
+  file-list event or a 100 ms DOM probe, with no deadline. The directory path
+  comes from the router's `dir` query parameter, polled through `onPathChange()`;
+  no sharing globals or row scraping are read. Each mount owns its own path
+  subscription, so one URL change refreshes each Zone once.
 - Both adapters read files and resolve links through the `@nextcloud/files/dav`
   seam. The view receives no mode flag and builds no URLs itself.
 - The mount reattaches its wrapper on a path change instead of watching DOM
