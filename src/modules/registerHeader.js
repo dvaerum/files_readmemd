@@ -23,7 +23,8 @@ export function createHeaderDescriptor({ render, updated }) {
 	return {
 		id: HEADER_ID,
 		order: 100,
-		enabled: () => true,
+		// Core registers this header once and renders it in every Files view.
+		enabled: (_folder, view) => view?.id === 'files',
 		render,
 		updated,
 	}

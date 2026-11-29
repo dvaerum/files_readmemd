@@ -170,13 +170,18 @@ export function bindAdminConfig(root, { request = axiosRequest } = {}) {
 		})
 
 		submit.addEventListener('click', async () => {
-			const fileName = name.value
+			const fileName = name.value.trim()
+			if (!fileName || Array.from(list.querySelectorAll('.readmeMD-filelist_delete'))
+				.some((link) => link.dataset.filename === fileName)) {
+				return
+			}
 			try {
 				await request({ method: 'put', url: fileNameUrl(adminToken, fileName) })
 			} catch (error) {
 				logger.error('Failed to add ' + fileName + ' to ' + adminToken, error)
 				return
 			}
+			name.value = ''
 			appendItem(list, adminToken, fileName, rowTemplate)
 		})
 	}

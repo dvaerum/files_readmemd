@@ -27,23 +27,23 @@ versions are not declared compatible.
 - You can now use .README.md & .HEADER.md .It means that you can now hide those files.
 - You can also use .markdown extention.
 - It also render in public shares !
+- Raw HTML README files are sanitized before display.
 - optimized compatibility with markdown produce by text app
 
-# Markdow enabled plugins
+# Markdown enabled plugins
 
-The following markdown plugins are available, more to come, fill a issue if you need more.
+The following markdown plugins are available.
 
-|      Plugins      |            Link            |
-|:-----------------:|:--------------------------:|
-| Image sizing |  [markdown-it-imsize](https://www.npmjs.com/package/markdown-it-imsize) |
+| Plugins | Package |
+|:-------:|:-------:|
+| Image sizing | [markdown-it-imsize](https://www.npmjs.com/package/markdown-it-imsize) |
 | Task list | [markdown-it-task-lists](https://www.npmjs.com/package/markdown-it-task-lists) |
 | Code highlight | [markdown-it-highlightjs](https://www.npmjs.com/package/markdown-it-highlightjs) |
-| Mermaid | [markdown-it-mermaid-plus](https://www.npmjs.com/package/markdown-it-mermaid-plus) |
-| Katex | [markdown-it-katex](https://www.npmjs.com/package/markdown-it-katex) |
-| image resize | [imsize](https://www.npmjs.com/package/markdown-it-imsize) |
-| Anchord | [markdown-it-anchor](https://www.npmjs.com/package/markdown-it-anchor) |
+| Mermaid | [@wekanteam/markdown-it-mermaid](https://www.npmjs.com/package/@wekanteam/markdown-it-mermaid) |
+| KaTeX | [@vscode/markdown-it-katex](https://www.npmjs.com/package/@vscode/markdown-it-katex) |
+| Anchors | [markdown-it-anchor](https://www.npmjs.com/package/markdown-it-anchor) |
 | Table of Contents | [markdown-it-toc-done-right](https://www.npmjs.com/package/markdown-it-toc-done-right) |
-| emoji | [markdown-it-emoji](https://www.npmjs.com/package/markdown-it-emoji)|
+| Emoji | [markdown-it-emoji](https://www.npmjs.com/package/markdown-it-emoji) |
 
 # Admin section
 

@@ -38,6 +38,24 @@ describe('createMarkdownConverter', () => {
 		expect(html).toContain('href="/core/preview?fileId=1"')
 	})
 
+	it('leaves fragments, data URIs, protocol-relative and other scheme links alone', () => {
+		const linkUrl = vi.fn(() => '/rewritten')
+		const html = converter({ linkUrl }).render([
+			'[jump](#section)',
+			'![inline](data:image/png;base64,AAA)',
+			'[remote](//example.invalid/file)',
+			'[ftp](ftp://example.invalid/file)',
+			'[call](tel:+123)',
+		].join('\n\n'))
+
+		expect(linkUrl).not.toHaveBeenCalled()
+		expect(html).toContain('href="#section"')
+		expect(html).toContain('src="data:image/png;base64,AAA"')
+		expect(html).toContain('href="//example.invalid/file"')
+		expect(html).toContain('href="ftp://example.invalid/file"')
+		expect(html).toContain('href="tel:+123"')
+	})
+
 	it('passes the current path to the adapter for relative links', () => {
 		const linkUrl = vi.fn((link, path) => '/files' + path + '/' + link)
 		const html = createMarkdownConverter({ linkUrl, previewUrl: '/core/preview', path: '/docs' })

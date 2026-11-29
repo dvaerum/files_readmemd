@@ -1,10 +1,30 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPublicAdapter } from '../../src/adapters/publicShare.js'
 
 vi.mock('@nextcloud/sharing/public', () => ({
 	getSharingToken: () => globalThis.__shareToken ?? 'fake-token',
 	isPublicShare: () => globalThis.__isPublicShare !== false,
+}))
+
+const { eventBusMock } = vi.hoisted(() => ({
+	eventBusMock: {
+		handlers: new Map(),
+		subscribe: vi.fn((name, handler) => {
+			const handlers = eventBusMock.handlers.get(name) ?? []
+			handlers.push(handler)
+			eventBusMock.handlers.set(name, handlers)
+		}),
+		unsubscribe: vi.fn((name, handler) => {
+			const handlers = eventBusMock.handlers.get(name) ?? []
+			eventBusMock.handlers.set(name, handlers.filter((entry) => entry !== handler))
+		}),
+	},
+}))
+
+vi.mock('@nextcloud/event-bus', () => ({
+	subscribe: eventBusMock.subscribe,
+	unsubscribe: eventBusMock.unsubscribe,
 }))
 
 const shareDom = () => `
@@ -31,6 +51,13 @@ describe('createPublicAdapter on modern public shares', () => {
 		setUrl('/s/fake-token')
 		delete globalThis.__shareToken
 		delete globalThis.__isPublicShare
+		eventBusMock.handlers.clear()
+		eventBusMock.subscribe.mockClear()
+		eventBusMock.unsubscribe.mockClear()
+		vi.useRealTimers()
+	})
+
+	afterEach(() => {
 		vi.useRealTimers()
 	})
 
@@ -51,16 +78,40 @@ describe('createPublicAdapter on modern public shares', () => {
 		vi.useRealTimers()
 	})
 
-	it('gives up waiting when no share view appears', async () => {
+	it('keeps waiting past the deadline and mounts when the list event arrives', async () => {
 		document.body.innerHTML = '<div id="app-content-vue"></div>'
 		vi.useFakeTimers()
+		const onWaiting = vi.fn()
 		const adapter = createPublicAdapter({ dav: fakeDav() })
+		const ready = adapter.whenReady({ onWaiting })
+		const resolved = vi.fn()
+		ready.then(resolved)
 
-		const ready = adapter.whenReady()
-		const assertion = expect(ready).rejects.toThrow('Public share view did not become ready')
 		await vi.advanceTimersByTimeAsync(15000)
-		await assertion
-		vi.useRealTimers()
+		expect(onWaiting).toHaveBeenCalledTimes(1)
+		expect(resolved).not.toHaveBeenCalled()
+
+		document.body.innerHTML = shareDom()
+		for (const handler of eventBusMock.handlers.get('files:list:updated') ?? []) {
+			handler({ view: { id: 'public' }, folder: {}, contents: [] })
+		}
+		await ready
+		expect(resolved).toHaveBeenCalled()
+		expect(eventBusMock.unsubscribe).toHaveBeenCalledWith('files:list:updated', expect.any(Function))
+	})
+
+	it('stops polling and listening when disposed', async () => {
+		document.body.innerHTML = '<div id="app-content-vue"></div>'
+		vi.useFakeTimers()
+		const onWaiting = vi.fn()
+		const adapter = createPublicAdapter({ dav: fakeDav() })
+		adapter.whenReady({ onWaiting })
+
+		adapter.dispose()
+		await vi.advanceTimersByTimeAsync(16000)
+
+		expect(onWaiting).not.toHaveBeenCalled()
+		expect(eventBusMock.unsubscribe).toHaveBeenCalledWith('files:list:updated', expect.any(Function))
 	})
 
 	it('reads the directory from the URL', async () => {

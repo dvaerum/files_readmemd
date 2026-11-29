@@ -18,13 +18,17 @@
  *
  */
 import 'github-markdown-css/github-markdown.css'
+import { getCSPNonce } from '@nextcloud/auth'
+import { linkTo } from '@nextcloud/router'
 import logger from './logger.js'
 import { createPrivateAdapter, privateFooterLayout } from './adapters/privateFiles.js'
 import { createMount } from './modules/mount.js'
 import { createHeaderDescriptor, registerHeader } from './modules/registerHeader.js'
 
-__webpack_nonce__ = btoa(OC.requestToken) 			 		 // eslint-disable-line
-__webpack_public_path__ = OC.linkTo('files_readmemd', 'js/') // eslint-disable-line
+// getCSPNonce() falls back to the request token when core has no csp-nonce
+// meta tag, but honours a configured CSP_NONCE. The request token alone does not.
+__webpack_nonce__ = getCSPNonce() // eslint-disable-line
+__webpack_public_path__ = linkTo('files_readmemd', 'js/') // eslint-disable-line
 
 logger.info('initializing ...')
 

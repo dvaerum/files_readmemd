@@ -15,7 +15,7 @@ function converter(render) {
 function harness(overrides = {}) {
 	const result = converter(async (content) => '<p>' + content + '</p>')
 	const deps = {
-		logger: { debug: vi.fn(), error: vi.fn() },
+		logger: { debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
 		createConverter: vi.fn(() => result),
 		loadMarkdownPlugins: vi.fn(async () => {}),
 		...overrides,
@@ -82,6 +82,23 @@ describe('createRenderEngine', () => {
 		expect(host.className).toBe('html-body')
 		expect(deps.createConverter).not.toHaveBeenCalled()
 		expect(deps.loadMarkdownPlugins).not.toHaveBeenCalled()
+	})
+
+	it('removes active markup from a raw HTML README', async () => {
+		const { render, host } = harness()
+
+		await render({
+			election: election('html', 'README.html'),
+			content: '<div class="fixture"><strong>Safe</strong></div><img src=x onerror="alert(1)"><script>alert(2)</script>',
+			mount: mountFixture(),
+			host,
+		})
+
+		expect(host.innerHTML).toContain('<strong>Safe</strong>')
+		expect(host.innerHTML).not.toContain('onerror')
+		expect(host.innerHTML).not.toContain('<script')
+		expect(host.querySelector('img')).not.toBeNull()
+		expect(host.querySelector('img').getAttribute('onerror')).toBeNull()
 	})
 
 	it('loads Markdown plugins before converting', async () => {
@@ -155,12 +172,27 @@ describe('createRenderEngine', () => {
 		})).resolves.toBeUndefined()
 
 		expect(host.innerHTML).toBe('<p>x</p>')
-		expect(deps.logger.debug).toHaveBeenCalled()
+		expect(deps.logger.warn).toHaveBeenCalled()
+	})
+
+	it('logs the plugin error object at warn level', async () => {
+		const failure = new Error('plugin missing')
+		const { render, deps } = harness({
+			loadMarkdownPlugins: vi.fn(async () => { throw failure }),
+		})
+
+		await render({ election: election(), content: 'x', mount: mountFixture(), host: document.createElement('div') })
+
+		expect(deps.logger.warn).toHaveBeenCalledWith(
+			expect.stringContaining('plugins'),
+			{ app: 'readmemd', error: failure },
+		)
 	})
 
 	it('never throws a converter failure to the caller', async () => {
+		const failure = new Error('convert failed')
 		const { render, host, deps } = harness({
-			createConverter: vi.fn(() => converter(async () => { throw new Error('convert failed') })),
+			createConverter: vi.fn(() => converter(async () => { throw failure })),
 		})
 		host.innerHTML = '<p>stale</p>'
 
@@ -169,7 +201,10 @@ describe('createRenderEngine', () => {
 		})).resolves.toBeUndefined()
 
 		expect(host.innerHTML).toBe('')
-		expect(deps.logger.error).toHaveBeenCalled()
+		expect(deps.logger.error).toHaveBeenCalledWith(
+			expect.stringContaining('Failed to render'),
+			{ app: 'readmemd', error: failure },
+		)
 	})
 
 	it('disables rendered checkboxes', async () => {

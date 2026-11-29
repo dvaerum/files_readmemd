@@ -10,6 +10,10 @@ describe('the single readmemd stylesheet', () => {
 		expect(css).toContain('min-height: unset')
 	})
 
+	it('does not rely on a z-index that static zones cannot use', () => {
+		expect(css).not.toMatch(/z-index:/)
+	})
+
 	it('maps markdown colours onto Nextcloud theming variables', () => {
 		expect(css).toContain('--fgColor-accent: var(--color-primary')
 		expect(css).toContain('--borderColor-default: var(--color-border')

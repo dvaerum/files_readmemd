@@ -46,8 +46,10 @@ export function createMarkdownConverter({ linkUrl, previewUrl, path = '' }) {
 		.use(markdownittocdoneright)
 		.use(markdownitreplacelink, {
 			replaceLink: (link) => {
-				if (link.startsWith('mailto:') || link.startsWith('http://')
-					|| link.startsWith('https://') || link.startsWith(previewUrl)) {
+				// Fragments, protocol-relative URLs and any explicit scheme are
+				// not files in the current folder; only relative paths are DAV links.
+				if (link.startsWith('#') || link.startsWith('//')
+					|| /^[a-z][a-z\d+.-]*:/i.test(link) || link.startsWith(previewUrl)) {
 					return link
 				}
 				return linkUrl(link, currentPath())

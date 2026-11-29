@@ -21,7 +21,15 @@ describe('supported header registration', () => {
 		expect(registerFileListHeader).toHaveBeenCalledWith(descriptor)
 		expect(descriptor.id).toBe(HEADER_ID)
 		expect(descriptor.order).toBe(100)
-		expect(descriptor.enabled()).toBe(true)
+		expect(descriptor.enabled({ path: '/' }, { id: 'files' })).toBe(true)
+	})
+
+	it('only enables the header on the Files view', () => {
+		const descriptor = createHeaderDescriptor({ render: () => {}, updated: () => {} })
+
+		expect(descriptor.enabled({ path: '/' }, { id: 'trashbin' })).toBe(false)
+		expect(descriptor.enabled({ path: '/' }, { id: 'favorites' })).toBe(false)
+		expect(descriptor.enabled({ path: '/' }, { id: 'files' })).toBe(true)
 	})
 
 	it('never writes a scoped global or a legacy window array', () => {

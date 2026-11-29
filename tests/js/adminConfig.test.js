@@ -122,6 +122,38 @@ describe('bindAdminConfig', () => {
 		)
 	})
 
+	it('ignores empty names and trims a valid name before adding it', async () => {
+		const request = vi.fn(async () => ({}))
+		bindAdminConfig(document, { request })
+		const input = document.getElementById('readmeMD-filelist_name-footer')
+		const submit = document.getElementById('readmeMD-filelist_submit-footer')
+
+		input.value = '   '
+		click(submit)
+		await flush()
+		expect(request).not.toHaveBeenCalled()
+
+		input.value = '  EXTRA  '
+		click(submit)
+		await flush()
+		expect(request.mock.calls[0][0].url)
+			.toBe('/ocs/v2.php/apps/files_readmemd/api/v1/config/filenames/footer/EXTRA')
+		expect(input.value).toBe('')
+	})
+
+	it('does not submit a base name that is already listed', async () => {
+		const request = vi.fn(async () => ({}))
+		bindAdminConfig(document, { request })
+		document.getElementById('readmeMD-filelist_header')
+			.insertAdjacentHTML('beforeend', listItem('header', 'EXTRA-header'))
+		document.getElementById('readmeMD-filelist_name-header').value = 'EXTRA-header'
+
+		click(document.getElementById('readmeMD-filelist_submit-header'))
+		await flush()
+
+		expect(request).not.toHaveBeenCalled()
+	})
+
 	it('encodes a question mark in a base name endpoint', async () => {
 		const request = vi.fn(async () => ({}))
 		bindAdminConfig(document, { request })

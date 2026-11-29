@@ -9,7 +9,6 @@ readmemd-zone.footermd {
 readmemd-zone.headermd {
 	padding: 1em;
 	border-bottom: 1px solid var(--color-border, silver);
-	z-index: 59;
 }
 
 readmemd-zone.footermd {

@@ -23,6 +23,7 @@
  */
 
 import { generateUrl } from '@nextcloud/router'
+import DOMPurify from 'dompurify'
 import { hasEngine } from '../engines.js'
 import logger from '../logger.js'
 import { createMarkdownConverter } from './markdownConverter.js'
@@ -104,9 +105,9 @@ export function createRenderEngine(overrides = {}) {
 	const deps = { ...productionDependencies(), ...overrides }
 	let generation = 0
 
-	const log = (level, message) => {
+	const log = (level, message, error) => {
 		if (typeof deps.logger[level] === 'function') {
-			deps.logger[level](message, { app: 'readmemd' })
+			deps.logger[level](message, error ? { app: 'readmemd', error } : { app: 'readmemd' })
 		}
 	}
 
@@ -162,7 +163,7 @@ export function createRenderEngine(overrides = {}) {
 		const body = content === null || content === undefined ? '' : String(content)
 		try {
 			if (election.engine === 'html') {
-				write(body, 'html-body', election.fileName)
+				write(DOMPurify.sanitize(body, { USE_PROFILES: { html: true } }), 'html-body', election.fileName)
 				return
 			}
 
@@ -170,15 +171,15 @@ export function createRenderEngine(overrides = {}) {
 			if (election.engine === 'markdown') {
 				try {
 					await deps.loadMarkdownPlugins(converter, body)
-				} catch {
-					log('debug', 'Markdown plugins unavailable; rendering base markup')
+				} catch (error) {
+					log('warn', 'Markdown plugins unavailable; rendering base markup', error)
 				}
 			}
 
 			const html = await converter.render(body)
 			write(html, 'markdown-body', election.fileName)
-		} catch {
-			log('error', 'Failed to render ' + election.fileName)
+		} catch (error) {
+			log('error', 'Failed to render ' + election.fileName, error)
 			write('', '', null)
 		}
 	}

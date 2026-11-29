@@ -7,12 +7,14 @@
  * row scraping or download endpoint are used.
  */
 
+import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getSharingToken, isPublicShare } from '@nextcloud/sharing/public'
 import { findAnchor } from '../modules/anchors.js'
 import { createDav } from '../modules/dav.js'
 import { zoneForDomClass } from '../zones.js'
 
-const READY_TIMEOUT_MS = 15000
+const LIST_UPDATED_EVENT = 'files:list:updated'
+const WAIT_NOTICE_MS = 15000
 const READY_INTERVAL_MS = 100
 const PATH_INTERVAL_MS = 1000
 
@@ -24,25 +26,55 @@ function hasShareView() {
 }
 
 /**
- * @param {Function} predicate readiness check
- * @return {Promise<void>} rejects if the share view never appears
+ * Wait for core's public file list. The event covers password-protected shares
+ * that unlock long after the page loaded; the poll covers lists rendered before
+ * this bundle registered its listener.
+ *
+ * @param {object} [options] readiness options
+ * @param {object} [options.bus] event bus with subscribe/unsubscribe
+ * @param {Function} [options.onWaiting] called once when the wait is long
+ * @return {object} readiness promise and disposer
  */
-function waitUntil(predicate) {
-	if (predicate()) {
-		return Promise.resolve()
+function waitForShareView({ bus = { subscribe, unsubscribe }, onWaiting } = {}) {
+	let resolveReady
+	const ready = new Promise((resolve) => { resolveReady = resolve })
+	let settled = false
+	let noticed = false
+	const started = Date.now()
+
+	function finish() {
+		if (settled) {
+			return
+		}
+		settled = true
+		clearInterval(interval)
+		bus.unsubscribe(LIST_UPDATED_EVENT, onListUpdated)
+		resolveReady()
 	}
-	return new Promise((resolve, reject) => {
-		const started = Date.now()
-		const interval = setInterval(() => {
-			if (predicate()) {
-				clearInterval(interval)
-				resolve()
-			} else if (Date.now() - started >= READY_TIMEOUT_MS) {
-				clearInterval(interval)
-				reject(new Error('Public share view did not become ready'))
-			}
-		}, READY_INTERVAL_MS)
-	})
+
+	function onListUpdated() {
+		if (hasShareView()) {
+			finish()
+		}
+	}
+
+	const interval = setInterval(() => {
+		if (hasShareView()) {
+			finish()
+		} else if (!noticed && Date.now() - started >= WAIT_NOTICE_MS) {
+			noticed = true
+			onWaiting?.()
+		}
+	}, READY_INTERVAL_MS)
+	bus.subscribe(LIST_UPDATED_EVENT, onListUpdated)
+
+	return {
+		ready,
+		dispose: () => {
+			clearInterval(interval)
+			bus.unsubscribe(LIST_UPDATED_EVENT, onListUpdated)
+		},
+	}
 }
 
 /**
@@ -52,6 +84,7 @@ function waitUntil(predicate) {
  */
 export function createPublicAdapter(options = {}) {
 	const access = options.dav || createDav()
+	let readiness = null
 
 	/**
 	 * @return {string} current share directory from the router query
@@ -61,7 +94,12 @@ export function createPublicAdapter(options = {}) {
 	return {
 		mode: 'public',
 
-		whenReady: () => waitUntil(hasShareView),
+		whenReady: (waitOptions) => {
+			readiness = waitForShareView(waitOptions)
+			return readiness.ready
+		},
+
+		dispose: () => readiness?.dispose(),
 
 		currentPath,
 
