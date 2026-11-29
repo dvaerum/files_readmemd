@@ -67,6 +67,15 @@ export function createMarkdownConverter({ linkUrl, previewUrl, path = '' }) {
 		} else {
 			tokens[idx].attrs[aIndex][1] = '_blank'
 		}
+
+		const relIndex = tokens[idx].attrIndex('rel')
+		const existing = relIndex < 0 ? [] : tokens[idx].attrs[relIndex][1].split(/\s+/).filter(Boolean)
+		const rel = [...new Set([...existing, 'noopener', 'noreferrer'])].join(' ')
+		if (relIndex < 0) {
+			tokens[idx].attrPush(['rel', rel])
+		} else {
+			tokens[idx].attrs[relIndex][1] = rel
+		}
 		return defaultRender(tokens, idx, options, env, self)
 	}
 

@@ -22,6 +22,7 @@ describe('createMarkdownConverter', () => {
 		expect(linkUrl).toHaveBeenCalledWith('picture.png', '')
 		expect(html).toContain('href="/remote/picture.png"')
 		expect(html).toContain('target="_blank"')
+		expect(html).toContain('rel="noopener noreferrer"')
 	})
 
 	it('leaves absolute and preview links to the browser', () => {

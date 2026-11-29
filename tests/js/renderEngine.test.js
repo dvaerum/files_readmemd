@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { createRenderEngine } from '../../src/modules/renderEngine.js'
+import { createRenderEngine, loadMarkdownPlugins } from '../../src/modules/renderEngine.js'
 
 function deferred() {
 	let resolve
@@ -101,6 +101,26 @@ describe('createRenderEngine', () => {
 		expect(host.querySelector('img').getAttribute('onerror')).toBeNull()
 	})
 
+	it('sanitizes converter output before writing any Render engine to the host', async () => {
+		const payload = '<script>alert(1)</script><img src=x onerror="alert(2)"><a href="javascript:alert(3)">x</a>'
+		for (const engineName of ['markdown', 'asciidoc']) {
+			const { render, host } = harness({
+				createConverter: vi.fn(() => converter(async () => payload)),
+			})
+
+			await render({
+				election: election(engineName),
+				content: 'x',
+				mount: mountFixture(),
+				host,
+			})
+
+			expect(host.innerHTML).not.toContain('<script')
+			expect(host.innerHTML).not.toContain('onerror')
+			expect(host.innerHTML).not.toContain('javascript:')
+		}
+	})
+
 	it('loads Markdown plugins before converting', async () => {
 		const { render, deps, converter: md } = harness()
 		const order = []
@@ -110,6 +130,36 @@ describe('createRenderEngine', () => {
 		await render({ election: election(), content: 'x', mount: mountFixture(), host: document.createElement('div') })
 
 		expect(order).toEqual(['plugins', 'render'])
+	})
+
+	it('loads Mermaid for a fenced mermaid block regardless of diagram type', async () => {
+		const { default: mermaidPlugin } = await import('@wekanteam/markdown-it-mermaid')
+		const md = converter(async () => '<p>x</p>')
+		const { render } = harness({ createConverter: vi.fn(() => md), loadMarkdownPlugins })
+
+		await render({
+			election: election(),
+			content: '```mermaid\nflowchart LR\nA --> B\n```',
+			mount: mountFixture(),
+			host: document.createElement('div'),
+		})
+
+		expect(md.use).toHaveBeenCalledWith(mermaidPlugin)
+	})
+
+	it('does not load Mermaid for ordinary Markdown that mentions a diagram', async () => {
+		const { default: mermaidPlugin } = await import('@wekanteam/markdown-it-mermaid')
+		const md = converter(async () => '<p>x</p>')
+		const { render } = harness({ createConverter: vi.fn(() => md), loadMarkdownPlugins })
+
+		await render({
+			election: election(),
+			content: 'This paragraph mentions graph TB and sequenceDiagram without a fence.',
+			mount: mountFixture(),
+			host: document.createElement('div'),
+		})
+
+		expect(md.use).not.toHaveBeenCalledWith(mermaidPlugin)
 	})
 
 	it('clears the host and logs for an unknown engine', async () => {

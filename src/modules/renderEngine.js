@@ -28,6 +28,20 @@ import { hasEngine } from '../engines.js'
 import logger from '../logger.js'
 import { createMarkdownConverter } from './markdownConverter.js'
 
+const SANITIZE_OPTIONS = { USE_PROFILES: { html: true, svg: true, svgFilters: true } }
+
+/**
+ * Sanitize every converter result before it reaches innerHTML. Raw HTML has
+ * always needed this; converter output can also carry active markup from
+ * raw-fence fallbacks such as Mermaid, so the boundary belongs in write().
+ *
+ * @param {string} html rendered markup
+ * @return {string} markup safe to assign to innerHTML
+ */
+function sanitizeMarkup(html) {
+	return DOMPurify.sanitize(html, SANITIZE_OPTIONS)
+}
+
 /**
  * Private implementation: load the optional Markdown plugins the content
  * needs, then let the converter use them before it renders.
@@ -36,7 +50,7 @@ import { createMarkdownConverter } from './markdownConverter.js'
  * @param {string} content README content file
  * @return {Promise<void>} resolves once every requested plugin is ready
  */
-async function loadMarkdownPlugins(converter, content) {
+export async function loadMarkdownPlugins(converter, content) {
 	const pending = []
 
 	if (content.includes('```')) {
@@ -46,7 +60,7 @@ async function loadMarkdownPlugins(converter, content) {
 		}))
 	}
 
-	if (/(gantt|sequenceDiagram|graph (?:TB|BT|RL|LR|TD))/.test(content)) {
+	if (/^(```|~~~)\s*mermaid\b/im.test(content)) {
 		pending.push(import(/* webpackChunkName: "m-it-mermaid" */ '@wekanteam/markdown-it-mermaid').then(module => {
 			converter.use(module.default)
 		}))
@@ -141,7 +155,7 @@ export function createRenderEngine(overrides = {}) {
 				return
 			}
 			host.className = className
-			host.innerHTML = html
+			host.innerHTML = sanitizeMarkup(html)
 			if (fileName) {
 				host.dataset.filename = fileName
 			} else {
@@ -163,7 +177,7 @@ export function createRenderEngine(overrides = {}) {
 		const body = content === null || content === undefined ? '' : String(content)
 		try {
 			if (election.engine === 'html') {
-				write(DOMPurify.sanitize(body, { USE_PROFILES: { html: true } }), 'html-body', election.fileName)
+				write(body, 'html-body', election.fileName)
 				return
 			}
 
