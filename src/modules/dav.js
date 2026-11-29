@@ -7,7 +7,7 @@
  */
 
 import * as davApi from '@nextcloud/files/dav'
-import { encodePath, encodePathSegment } from './pathSegment.js'
+import { encodePath } from './pathSegment.js'
 
 /**
  * Reject a segment before it ever reaches the client, including segments that
@@ -63,7 +63,7 @@ export function createDav(overrides = {}) {
 	const davPath = (path, fileName) => {
 		assertSafePath(path, fileName)
 		return root + encodePath(path)
-		+ (fileName ? '/' + encodePathSegment(fileName.replace(/^\/+/, '')) : '')
+		+ (fileName ? '/' + encodePath(fileName.replace(/^\/+/, '')) : '')
 	}
 
 	return {

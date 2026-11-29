@@ -50,6 +50,28 @@ describe('createDav', () => {
 		)
 	})
 
+	it('encodes each segment of a relative link without hiding slashes', () => {
+		const { dav } = harness()
+
+		expect(dav.linkUrl('sub/image.png', '/docs')).toBe(
+			'https://cloud.example.org/remote.php/dav/files/user/docs/sub/image.png',
+		)
+		expect(dav.linkUrl('a?b/c#d.png', '/docs')).toBe(
+			'https://cloud.example.org/remote.php/dav/files/user/docs/a%3Fb/c%23d.png',
+		)
+	})
+
+	it('loads a nested Base name with encoded segments', async () => {
+		const { dav, client } = harness()
+
+		await dav.loadContent('sub/README? #.md', '/docs')
+
+		expect(client.getFileContents).toHaveBeenCalledWith(
+			'/files/user/docs/sub/README%3F%20%23.md',
+			{ format: 'text' },
+		)
+	})
+
 	it('rejects dot and encoded dot segments before listing a directory', async () => {
 		const { dav, client } = harness()
 
