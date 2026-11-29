@@ -17,7 +17,8 @@
  * Admin configuration module. One binding owns engine controls, Zone file
  * lists, endpoint mapping and request handling. The request adapter is the seam:
  * production supplies axios, tests supply a local fake. The DOM changes only
- * after a request succeeds; every failure is logged and leaves the DOM intact.
+ * after a request succeeds; a failed engine toggle restores its checkbox and
+ * every failure is logged.
  */
 
 import axios from '@nextcloud/axios'
@@ -133,13 +134,16 @@ export function bindAdminConfig(root, { request = axiosRequest } = {}) {
 			throw new Error('missing admin engine control ' + elementId)
 		}
 
-		input.addEventListener('click', async (event) => {
+		let saved = input.checked
+		input.addEventListener('click', async () => {
 			const params = new URLSearchParams() // eslint-disable-line
 			params.append('key', key)
-			params.append('value', event.target.checked)
+			params.append('value', input.checked)
 			try {
 				await request({ method: 'post', url: generateOcsUrl(CONFIG_ENDPOINT), params })
+				saved = input.checked
 			} catch (error) {
+				input.checked = saved
 				logger.error('Failed to save ' + key, error)
 			}
 		})

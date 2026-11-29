@@ -286,6 +286,31 @@ describe('bindAdminConfig', () => {
 		expect(loggerMock.error).toHaveBeenCalled()
 	})
 
+	it('restores an unchecked engine checkbox after a failed save', async () => {
+		bindAdminConfig(document, { request: vi.fn(async () => { throw new Error('network') }) })
+		const checkbox = document.getElementById('readmeMD-engine-asciidoc')
+
+		click(checkbox)
+		await flush()
+		expect(checkbox.checked).toBe(false)
+
+		click(checkbox)
+		await flush()
+		expect(checkbox.checked).toBe(false)
+		expect(loggerMock.error).toHaveBeenCalledTimes(2)
+	})
+
+	it('restores a checked engine checkbox after a failed save', async () => {
+		const checkbox = document.getElementById('readmeMD-engine-asciidoc')
+		checkbox.checked = true
+		bindAdminConfig(document, { request: vi.fn(async () => { throw new Error('network') }) })
+
+		click(checkbox)
+		await flush()
+
+		expect(checkbox.checked).toBe(true)
+	})
+
 	it('uses axios as the default request adapter', async () => {
 		bindAdminConfig(document)
 
