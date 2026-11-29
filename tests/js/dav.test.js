@@ -49,4 +49,37 @@ describe('createDav', () => {
 			'https://cloud.example.org/remote.php/dav/files/user/guide.md',
 		)
 	})
+
+	it('rejects dot and encoded dot segments before listing a directory', async () => {
+		const { dav, client } = harness()
+
+		for (const path of ['../secret', 'a/../b', '%2e%2e', 'a/%2E%2E/b', '.', 'a/./b']) {
+			await expect(dav.directoryNames(path)).rejects.toThrow(/invalid DAV path segment/)
+		}
+		expect(client.getDirectoryContents).not.toHaveBeenCalled()
+	})
+
+	it('rejects dot and encoded dot segments in a file name before loading it', async () => {
+		const { dav, client } = harness()
+
+		await expect(dav.loadContent('../secret', '/docs')).rejects.toThrow(/invalid DAV path segment/)
+		await expect(dav.loadContent('a/../b.md', '/docs')).rejects.toThrow(/invalid DAV path segment/)
+		await expect(dav.loadContent('%2e%2e/secret', '/docs')).rejects.toThrow(/invalid DAV path segment/)
+		expect(client.getFileContents).not.toHaveBeenCalled()
+	})
+
+	it('rejects dot segments in a path used to resolve a link', () => {
+		const { dav } = harness()
+
+		expect(() => dav.linkUrl('../secret', '/docs')).toThrow(/invalid DAV path segment/)
+	})
+
+	it('allows hidden Base names and literal percent signs while rejecting bare dot segments', async () => {
+		const { dav, client } = harness()
+
+		expect(await dav.directoryNames('/docs/.hidden')).toEqual(['README.md', 'HEADER.md'])
+		expect(client.getDirectoryContents).toHaveBeenCalledWith('/files/user/docs/.hidden')
+		expect(await dav.directoryNames('/100%')).toEqual(['README.md', 'HEADER.md'])
+		expect(client.getDirectoryContents).toHaveBeenCalledWith('/files/user/100%25')
+	})
 })

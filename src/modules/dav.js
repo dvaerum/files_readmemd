@@ -10,6 +10,40 @@ import * as davApi from '@nextcloud/files/dav'
 import { encodePath, encodePathSegment } from './pathSegment.js'
 
 /**
+ * Reject a segment before it ever reaches the client, including segments that
+ * only become dots after percent-decoding. Hidden Base names such as
+ * `.README.md` remain valid; only the bare `.` and `..` segments are ambiguous.
+ *
+ * @param {string} segment single path segment
+ * @return {boolean} whether the segment would escape its directory
+ */
+function isDotSegment(segment) {
+	try {
+		const decoded = decodeURIComponent(segment)
+		return decoded === '.' || decoded === '..'
+	} catch {
+		// A lone percent sign is a literal character the encoder will escape,
+		// not a traversal attempt.
+		return segment === '.' || segment === '..'
+	}
+}
+
+/**
+ * @param {string} path directory path
+ * @param {string} [fileName] optional file inside that directory
+ * @return {void}
+ */
+function assertSafePath(path, fileName) {
+	const segments = [
+		...path.split('/'),
+		...(fileName === undefined ? [] : fileName.replace(/^\/+/, '').split('/')),
+	]
+	if (segments.some(isDotSegment)) {
+		throw new Error('invalid DAV path segment')
+	}
+}
+
+/**
  * @param {object} [overrides] injected WebDAV dependencies for tests
  * @param {object} [overrides.client] WebDAV client
  * @param {string} [overrides.root] DAV root path
@@ -26,8 +60,11 @@ export function createDav(overrides = {}) {
 	 * @param {string} [fileName] optional file inside that directory
 	 * @return {string} encoded DAV path below the root
 	 */
-	const davPath = (path, fileName) => root + encodePath(path)
+	const davPath = (path, fileName) => {
+		assertSafePath(path, fileName)
+		return root + encodePath(path)
 		+ (fileName ? '/' + encodePathSegment(fileName.replace(/^\/+/, '')) : '')
+	}
 
 	return {
 		/** @return {string} DAV root for attribution in tests */
