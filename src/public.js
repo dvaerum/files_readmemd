@@ -19,11 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	const adapter = createPublicAdapter()
 	let mounts = []
-	let unsubscribePath = () => {}
 
 	window.addEventListener('beforeunload', () => {
 		adapter.dispose()
-		unsubscribePath()
 		mounts.forEach((mount) => mount.destroy())
 	}, { once: true })
 
@@ -35,13 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
 		logger.info('Share view is ready')
 
 		const path = adapter.currentPath()
+		// Each mount subscribes to adapter path changes itself, so a URL change
+		// refreshes each Zone exactly once and destroy() unsubscribes it.
 		mounts = [
 			createMount({ zone: 'headermd', fileListAdapter: adapter, path }),
 			createMount({ zone: 'footermd', fileListAdapter: adapter, path }),
 		]
-
-		unsubscribePath = adapter.onPathChange((nextPath) => {
-			mounts.forEach((mount) => mount.update(nextPath))
-		})
 	})
 })
