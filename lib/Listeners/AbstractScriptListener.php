@@ -47,6 +47,9 @@ abstract class AbstractScriptListener implements IEventListener
 
     public function handle(Event $event): void
     {
+        if (!$this->shouldHandle($event)) {
+            return;
+        }
         $this->addScript('files_readmemd', static::SCRIPT_ASSET);
         // The stylesheet is a real css/ asset; the script asset is a webpack
         // bundle and has no matching .css file on disk.
@@ -55,6 +58,15 @@ abstract class AbstractScriptListener implements IEventListener
             'config',
             $this->config->snapshot()->toWireArray()
         );
+    }
+
+    /**
+     * @param Event $event triggering event
+     * @return bool whether this listener applies to the event
+     */
+    protected function shouldHandle(Event $event): bool
+    {
+        return true;
     }
 
     /** @return void substitution seam for tests */

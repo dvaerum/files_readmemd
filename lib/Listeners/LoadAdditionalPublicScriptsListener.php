@@ -21,7 +21,23 @@
 
 namespace OCA\ReadmeMD\Listeners;
 
+use OCA\Files_Sharing\Event\BeforeTemplateRenderedEvent;
+use OCP\EventDispatcher\Event;
+
 class LoadAdditionalPublicScriptsListener extends AbstractScriptListener
 {
     public const SCRIPT_ASSET = 'files_readmemd-public';
+
+    /**
+     * The password page has no file list to render into; loading the bundle,
+     * stylesheet and config there would only add work to the auth request.
+     *
+     * @param Event $event triggering event
+     * @return bool whether this is the share view rather than its auth page
+     */
+    protected function shouldHandle(Event $event): bool
+    {
+        return !$event instanceof BeforeTemplateRenderedEvent
+            || $event->getScope() !== BeforeTemplateRenderedEvent::SCOPE_PUBLIC_SHARE_AUTH;
+    }
 }

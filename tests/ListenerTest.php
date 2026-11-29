@@ -5,6 +5,7 @@ namespace OCA\ReadmeMD\Tests;
 
 use ArrayObject;
 use Closure;
+use OCA\Files_Sharing\Event\BeforeTemplateRenderedEvent;
 use OCA\ReadmeMD\AppInfo\Application;
 use OCA\ReadmeMD\Listeners\AbstractScriptListener;
 use OCA\ReadmeMD\Listeners\LoadAdditionalPublicScriptsListener;
@@ -118,10 +119,41 @@ class ListenerTest extends TestCase
             }
         };
 
-        $listener->handle(new Event());
+        $event = $this->createMock(BeforeTemplateRenderedEvent::class);
+        $event->method('getScope')->willReturn(null);
+        $listener->handle($event);
 
         self::assertSame([['files_readmemd', 'files_readmemd-public']], $listener->scriptCalls);
         self::assertSame([['files_readmemd', 'readmemd']], $listener->styleCalls);
+    }
+
+    public function testPublicListenerSkipsTheShareAuthenticationPage(): void
+    {
+        $initialState = $this->createMock(IInitialState::class);
+        $initialState->expects(self::never())->method('provideInitialState');
+        $listener = new class($this->newConfig(), $initialState) extends LoadAdditionalPublicScriptsListener {
+            /** @var list<array{0: string, 1: string}> */
+            public array $scriptCalls = [];
+            /** @var list<array{0: string, 1: string}> */
+            public array $styleCalls = [];
+
+            protected function addScript(string $app, string $script): void
+            {
+                $this->scriptCalls[] = [$app, $script];
+            }
+
+            protected function addStyle(string $app, string $script): void
+            {
+                $this->styleCalls[] = [$app, $script];
+            }
+        };
+
+        $event = $this->createMock(BeforeTemplateRenderedEvent::class);
+        $event->method('getScope')->willReturn(BeforeTemplateRenderedEvent::SCOPE_PUBLIC_SHARE_AUTH);
+        $listener->handle($event);
+
+        self::assertSame([], $listener->scriptCalls);
+        self::assertSame([], $listener->styleCalls);
     }
 
     public function testSharedHandlerRegistersTheScriptBeforePublishingWireState(): void

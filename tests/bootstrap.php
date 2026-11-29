@@ -33,6 +33,7 @@ $files = [
     $ncRoot . '/lib/public/AppFramework/Bootstrap/IBootContext.php',
     $ncRoot . '/lib/public/AppFramework/Bootstrap/IRegistrationContext.php',
     $ncRoot . '/lib/public/Util.php',
+    $ncRoot . '/apps/files_sharing/lib/Event/BeforeTemplateRenderedEvent.php',
     $appRoot . '/lib/ZoneDefinition.php',
     $appRoot . '/lib/EngineDefinition.php',
     $appRoot . '/lib/Services/Config.php',
