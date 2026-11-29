@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { axiosMock, loggerMock } = vi.hoisted(() => ({
 	axiosMock: {
-		post: vi.fn(async () => ({})),
-		put: vi.fn(async () => ({})),
-		delete: vi.fn(async () => ({})),
+		request: vi.fn(async () => ({})),
 	},
 	loggerMock: {
 		debug: vi.fn(),
@@ -318,10 +316,14 @@ describe('bindAdminConfig', () => {
 		click(document.getElementById('readmeMD-filelist_submit-header'))
 		await flush()
 
-		const [postUrl, params, options] = axiosMock.post.mock.calls[0]
-		expect(postUrl).toBe('/ocs/v2.php/apps/files_readmemd/api/v1/config')
-		expect(params.get('key')).toBe('show_asciidoc')
-		expect(options.headers['Content-Type']).toBe('application/x-www-form-urlencoded; charset=UTF-8')
-		expect(axiosMock.put).toHaveBeenCalledWith('/ocs/v2.php/apps/files_readmemd/api/v1/config/filenames/header/EXTRA-header')
+		const descriptor = axiosMock.request.mock.calls[0][0]
+		expect(descriptor.method).toBe('post')
+		expect(descriptor.url).toBe('/ocs/v2.php/apps/files_readmemd/api/v1/config')
+		expect(descriptor.data.get('key')).toBe('show_asciidoc')
+		expect(descriptor.headers['Content-Type']).toBe('application/x-www-form-urlencoded; charset=UTF-8')
+		expect(axiosMock.request).toHaveBeenCalledWith(expect.objectContaining({
+			method: 'put',
+			url: '/ocs/v2.php/apps/files_readmemd/api/v1/config/filenames/header/EXTRA-header',
+		}))
 	})
 })

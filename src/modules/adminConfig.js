@@ -37,7 +37,7 @@ const ROW_TEMPLATE_ID = 'readmeMD-filelist-row-template'
 const FORM_HEADERS = { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }
 
 /**
- * Production request adapter: one descriptor in, one axios promise out.
+ * Production request adapter: one descriptor in, one axios request out.
  *
  * @param {object} descriptor request descriptor
  * @param {string} descriptor.method HTTP method
@@ -46,16 +46,12 @@ const FORM_HEADERS = { 'Content-Type': 'application/x-www-form-urlencoded; chars
  * @return {Promise} axios response
  */
 function axiosRequest({ method, url, params }) {
-	if (method === 'post') {
-		return axios.post(url, params, { headers: FORM_HEADERS })
-	}
-	if (method === 'put') {
-		return axios.put(url)
-	}
-	if (method === 'delete') {
-		return axios.delete(url)
-	}
-	throw new Error('unsupported admin config request method ' + method)
+	return axios.request({
+		method,
+		url,
+		data: params,
+		...(params ? { headers: FORM_HEADERS } : {}),
+	})
 }
 
 /**
@@ -136,7 +132,7 @@ export function bindAdminConfig(root, { request = axiosRequest } = {}) {
 
 		let saved = input.checked
 		input.addEventListener('click', async () => {
-			const params = new URLSearchParams() // eslint-disable-line
+			const params = new URLSearchParams()
 			params.append('key', key)
 			params.append('value', input.checked)
 			try {
