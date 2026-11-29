@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import declaration from '../../engines.json'
 import {
   adminControlId,
+  adminLabel,
+  adminNotice,
   configurableEngineIds,
   engine,
   engineForAdminControlId,
@@ -23,6 +25,8 @@ const markdown = {
   wireDefault: true,
   alwaysOn: true,
   adminControlId: 'readmeMD-engine-markdown',
+  adminLabel: "Rendering Markdown content can't be disabled (.md & .markdown extentions),",
+  adminNotice: null,
 }
 const asciidoc = {
   extensions: ['adoc', 'asciidoc'],
@@ -30,6 +34,8 @@ const asciidoc = {
   wireDefault: false,
   alwaysOn: false,
   adminControlId: 'readmeMD-engine-asciidoc',
+  adminLabel: 'Render Asciidoc content (.adoc & .asciidoc extentions).',
+  adminNotice: null,
 }
 
 describe('engine declaration', () => {
@@ -42,6 +48,9 @@ describe('engine declaration', () => {
     expect(isAlwaysOn('markdown')).toBe(true)
     expect(isAlwaysOn('asciidoc')).toBe(false)
     expect(adminControlId('html')).toBe('readmeMD-engine-html')
+    expect(adminLabel('html')).toBe('Render HTML content (.htm & .html extentions)')
+    expect(adminNotice('html')).toMatch(/DANGEROUS/)
+    expect(adminNotice('markdown')).toBeNull()
   })
 
   it('derives engine rank and wire keys from the declaration', () => {
@@ -74,6 +83,10 @@ describe('engine declaration', () => {
     expect(() => validateDeclaration([])).toThrow(/object/)
     expect(() => validateDeclaration({})).toThrow(/no engines/)
     expect(() => validateDeclaration({ '': markdown })).toThrow(/empty engine id/)
+    expect(() => validateDeclaration({ markdown: { ...markdown, adminLabel: undefined } }))
+      .toThrow(/adminLabel/)
+    expect(() => validateDeclaration({ markdown: { ...markdown, adminNotice: 42 } }))
+      .toThrow(/adminNotice/)
     expect(() => validateDeclaration({ markdown: { ...markdown, wireKey: undefined } }))
       .toThrow(/wireKey/)
     expect(() => validateDeclaration({ markdown: { ...markdown, extensions: [] } }))
@@ -97,6 +110,8 @@ describe('engine declaration', () => {
         wireDefault: false,
         alwaysOn: false,
         adminControlId: 'readmeMD-engine-html',
+        adminLabel: 'HTML',
+        adminNotice: null,
       },
     })).toThrow(/show_markdown/)
   })

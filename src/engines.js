@@ -75,6 +75,13 @@ export function validateDeclaration(candidate) {
 			throw new Error(`duplicate '${rawEngine.adminControlId}' admin control in engine declaration`)
 		}
 		seen.adminControls[rawEngine.adminControlId] = id
+
+		if (typeof rawEngine.adminLabel !== 'string' || rawEngine.adminLabel.trim() === '') {
+			throw new Error(`engine '${id}' must define a non-empty string 'adminLabel'`)
+		}
+		if (rawEngine.adminNotice !== null && typeof rawEngine.adminNotice !== 'string') {
+			throw new Error(`engine '${id}' must define a string or null 'adminNotice'`)
+		}
 	}
 
 	return candidate
@@ -160,6 +167,22 @@ export function isAlwaysOn(id) {
  */
 export function adminControlId(id) {
 	return engine(id).adminControlId
+}
+
+/**
+ * @param {string} id canonical Render engine id
+ * @return {string} translated admin label source text
+ */
+export function adminLabel(id) {
+	return engine(id).adminLabel
+}
+
+/**
+ * @param {string} id canonical Render engine id
+ * @return {string|null} translated admin notice source text, or null
+ */
+export function adminNotice(id) {
+	return engine(id).adminNotice
 }
 
 /**

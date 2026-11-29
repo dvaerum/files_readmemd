@@ -60,6 +60,20 @@ foreach ($files as $file) {
     require_once $file;
 }
 
+// Minimal template helpers for rendering the admin view in unit tests.
+if (!function_exists('p')) {
+    function p($value): void
+    {
+        echo htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('script')) {
+    function script(string $app, string $file): void
+    {
+    }
+}
+
 // OCP\Util::sanitizeHTML() delegates to core's private legacy helper, which is
 // not loaded by this minimal bootstrap. Stand in for it so the public call can
 // be exercised and recorded by the unit tests.

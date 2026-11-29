@@ -4,13 +4,17 @@
     "wireKey": "show_asciidoc",
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-html"
+    "adminControlId": "readmeMD-engine-html",
+    "adminLabel": "AsciiDoc",
+    "adminNotice": null
   },
   "html": {
     "extensions": ["html"],
     "wireKey": "show_html",
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-html"
+    "adminControlId": "readmeMD-engine-html",
+    "adminLabel": "HTML",
+    "adminNotice": null
   }
 }

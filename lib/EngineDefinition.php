@@ -12,13 +12,21 @@ use stdClass;
  * The single declaration of the app's Render engines.
  *
  * One JSON object maps a canonical engine id to its ordered extensions, wire
- * setting, default, always-on fact and admin control id. Declaration order is
+ * setting, default, always-on fact and admin presentation. Declaration order is
  * the File election rank. Both the PHP and JS loaders validate the same shape
  * and fail loudly instead of guessing which engine a value refers to.
  */
 final class EngineDefinition
 {
-    private const FIELDS = ['extensions', 'wireKey', 'wireDefault', 'alwaysOn', 'adminControlId'];
+    private const FIELDS = [
+        'extensions',
+        'wireKey',
+        'wireDefault',
+        'alwaysOn',
+        'adminControlId',
+        'adminLabel',
+        'adminNotice',
+    ];
 
     /** @var array<string, array<string, mixed>> */
     private array $engines = [];
@@ -132,12 +140,28 @@ final class EngineDefinition
             }
             $this->byAdminControlId[$adminControlId] = $id;
 
+            $adminLabel = $rawEngine->adminLabel;
+            if (!is_string($adminLabel) || trim($adminLabel) === '') {
+                throw new InvalidArgumentException(
+                    "engine '$id' must define a non-empty string 'adminLabel'"
+                );
+            }
+
+            $adminNotice = $rawEngine->adminNotice;
+            if ($adminNotice !== null && !is_string($adminNotice)) {
+                throw new InvalidArgumentException(
+                    "engine '$id' must define a string or null 'adminNotice'"
+                );
+            }
+
             $this->engines[$id] = [
                 'extensions' => $extensions,
                 'wireKey' => $wireKey,
                 'wireDefault' => $wireDefault,
                 'alwaysOn' => $alwaysOn,
                 'adminControlId' => $adminControlId,
+                'adminLabel' => $adminLabel,
+                'adminNotice' => $adminNotice,
             ];
         }
 
@@ -215,6 +239,18 @@ final class EngineDefinition
     public function adminControlId(string $id): string
     {
         return (string) $this->field($id, 'adminControlId');
+    }
+
+    public function adminLabel(string $id): string
+    {
+        return (string) $this->field($id, 'adminLabel');
+    }
+
+    public function adminNotice(string $id): ?string
+    {
+        $notice = $this->field($id, 'adminNotice');
+
+        return $notice === null ? null : (string) $notice;
     }
 
     /** @return list<string> */

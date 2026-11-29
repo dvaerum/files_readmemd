@@ -4,20 +4,26 @@
     "wireKey": null,
     "wireDefault": true,
     "alwaysOn": true,
-    "adminControlId": "readmeMD-engine-markdown"
+    "adminControlId": "readmeMD-engine-markdown",
+    "adminLabel": "Rendering Markdown content can't be disabled (.md & .markdown extentions),",
+    "adminNotice": null
   },
   "asciidoc": {
     "extensions": ["adoc", "asciidoc"],
     "wireKey": "show_asciidoc",
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-asciidoc"
+    "adminControlId": "readmeMD-engine-asciidoc",
+    "adminLabel": "Render Asciidoc content (.adoc & .asciidoc extentions).",
+    "adminNotice": null
   },
   "html": {
     "extensions": ["htm", "html"],
     "wireKey": "show_html",
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-html"
+    "adminControlId": "readmeMD-engine-html",
+    "adminLabel": "Render HTML content (.htm & .html extentions)",
+    "adminNotice": "Enabling direct HTML rendering is DANGEROUS. You should activate it only if you know what you are doing. This can easily break the whole page and add potential leaks. You have been warned."
   }
 }

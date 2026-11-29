@@ -1,0 +1,11 @@
+{
+  "markdown": {
+    "extensions": ["md"],
+    "wireKey": null,
+    "wireDefault": true,
+    "alwaysOn": true,
+    "adminControlId": "readmeMD-engine-markdown",
+    "adminLabel": "Markdown",
+    "adminNotice": false
+  }
+}

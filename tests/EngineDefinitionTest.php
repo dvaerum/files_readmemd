@@ -28,6 +28,8 @@ class EngineDefinitionTest extends TestCase
             'wireDefault' => true,
             'alwaysOn' => true,
             'adminControlId' => 'readmeMD-engine-markdown',
+            'adminLabel' => "Rendering Markdown content can't be disabled (.md & .markdown extentions),",
+            'adminNotice' => null,
         ], $engines->get('markdown'));
         self::assertSame(['adoc', 'asciidoc'], $engines->extensions('asciidoc'));
         self::assertSame('show_html', $engines->wireKey('html'));
@@ -35,6 +37,9 @@ class EngineDefinitionTest extends TestCase
         self::assertTrue($engines->isAlwaysOn('markdown'));
         self::assertFalse($engines->isAlwaysOn('asciidoc'));
         self::assertSame('readmeMD-engine-html', $engines->adminControlId('html'));
+        self::assertSame('Render HTML content (.htm & .html extentions)', $engines->adminLabel('html'));
+        self::assertStringContainsString('DANGEROUS', (string) $engines->adminNotice('html'));
+        self::assertNull($engines->adminNotice('markdown'));
     }
 
     public function testRankIsDerivedFromDeclarationOrder(): void
@@ -94,6 +99,8 @@ class EngineDefinitionTest extends TestCase
     {
         return [
             'missing field' => ['engines-missing-field.json', 'wireKey'],
+            'missing admin label' => ['engines-missing-label.json', 'adminLabel'],
+            'invalid admin notice' => ['engines-bad-notice.json', 'adminNotice'],
             'duplicate extension' => ['engines-duplicate-extension.json', 'md'],
             'empty extensions' => ['engines-empty-extensions.json', 'extensions'],
             'list instead of object' => ['engines-list.json', 'object'],

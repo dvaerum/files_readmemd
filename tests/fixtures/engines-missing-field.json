@@ -3,6 +3,8 @@
     "extensions": ["md"],
     "wireDefault": true,
     "alwaysOn": true,
-    "adminControlId": "readmeMD-engine-markdown"
+    "adminControlId": "readmeMD-engine-markdown",
+    "adminLabel": "Markdown",
+    "adminNotice": null
   }
 }

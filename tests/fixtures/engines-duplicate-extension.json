@@ -4,13 +4,17 @@
     "wireKey": null,
     "wireDefault": true,
     "alwaysOn": true,
-    "adminControlId": "readmeMD-engine-markdown"
+    "adminControlId": "readmeMD-engine-markdown",
+    "adminLabel": "Markdown",
+    "adminNotice": null
   },
   "asciidoc": {
     "extensions": ["adoc", "md"],
     "wireKey": "show_asciidoc",
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-asciidoc"
+    "adminControlId": "readmeMD-engine-asciidoc",
+    "adminLabel": "AsciiDoc",
+    "adminNotice": null
   }
 }

@@ -4,6 +4,8 @@
     "wireKey": null,
     "wireDefault": false,
     "alwaysOn": false,
-    "adminControlId": "readmeMD-engine-asciidoc"
+    "adminControlId": "readmeMD-engine-asciidoc",
+    "adminLabel": "AsciiDoc",
+    "adminNotice": null
   }
 }
