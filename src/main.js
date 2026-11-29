@@ -37,8 +37,12 @@ let mounts = []
 // Register before Files initializes so its registry always sees this header,
 // whatever order the scripts load in. The Zone mounts into the supported slot.
 registerHeader(createHeaderDescriptor({
-	render(el, folder) {
+	render(el, folder, view) {
 		mounts.forEach((mount) => mount.destroy())
+		mounts = []
+		if (view?.id !== 'files') {
+			return
+		}
 		mounts = [
 			createMount({
 				zone: 'headermd',
@@ -58,7 +62,10 @@ registerHeader(createHeaderDescriptor({
 		]
 	},
 
-	updated(folder) {
+	updated(folder, view) {
+		if (view?.id !== 'files') {
+			return
+		}
 		mounts.forEach((mount) => mount.update(folder.path))
 	},
 }))
