@@ -14,6 +14,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fast gates first: a PR cannot reach the browser matrix with broken unit
+  # tests, lint, styles, build or PHP code.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run JavaScript unit tests
+        run: npm test
+
+      - name: Lint JavaScript and Vue
+        run: npm run lint
+
+      - name: Lint styles
+        run: npm run stylelint
+
+      - name: Build bundles
+        run: npm run build
+
+      - name: Run PHPUnit against Nextcloud 33
+        run: |
+          docker run --rm \
+            -v "$PWD:/app" \
+            -e NEXTCLOUD_ROOT=/usr/src/nextcloud \
+            -e APP_ROOT=/app \
+            nextcloud:33-apache \
+            sh -c 'curl -fsSL -o /tmp/phpunit https://phar.phpunit.de/phpunit-10.phar && php /tmp/phpunit -c /app/phpunit.xml.dist'
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 90
